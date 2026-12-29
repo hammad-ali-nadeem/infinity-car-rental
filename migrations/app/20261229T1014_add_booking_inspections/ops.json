@@ -1,0 +1,451 @@
+[
+  {
+    "id": "table.BookingInspection",
+    "label": "Create table \"BookingInspection\"",
+    "summary": "Creates table \"BookingInspection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "BookingInspection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"BookingInspection\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"BookingInspection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"BookingInspection\"",
+        "sql": "CREATE TABLE \"public\".\"BookingInspection\" (\n  \"bookingId\" int4 NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"inspectedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"inspectedById\" int4,\n  \"notes\" text,\n  \"type\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"BookingInspection_type_check_d9895497\" CHECK (\"type\" IN ('PICKUP', 'RETURN'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"BookingInspection\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspection\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"BookingInspection\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.BookingInspectionImage",
+    "label": "Create table \"BookingInspectionImage\"",
+    "summary": "Creates table \"BookingInspectionImage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "BookingInspectionImage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"BookingInspectionImage\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspectionImage\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"BookingInspectionImage\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"BookingInspectionImage\"",
+        "sql": "CREATE TABLE \"public\".\"BookingInspectionImage\" (\n  \"altText\" text,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"imageUrl\" text NOT NULL,\n  \"inspectionId\" int4 NOT NULL,\n  \"sortOrder\" int4 DEFAULT 0 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"BookingInspectionImage\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspectionImage\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"BookingInspectionImage\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.BookingInspection.BookingInspection_bookingId_type_key",
+    "label": "Add unique constraint on \"BookingInspection\" (bookingId, type)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "BookingInspection_bookingId_type_key",
+        "table": "BookingInspection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"BookingInspection_bookingId_type_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BookingInspection_bookingId_type_key",
+          "public",
+          "\"public\".\"BookingInspection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"BookingInspection_bookingId_type_key\" on \"BookingInspection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"BookingInspection_bookingId_type_key\"",
+        "sql": "ALTER TABLE \"public\".\"BookingInspection\" ADD CONSTRAINT \"BookingInspection_bookingId_type_key\" UNIQUE (\"bookingId\", \"type\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"BookingInspection_bookingId_type_key\" exists on (bookingId, type)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "BookingInspection_bookingId_type_key",
+          "public",
+          "\"public\".\"BookingInspection\"",
+          "u",
+          "[\"bookingId\",\"type\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BookingInspection.BookingInspection_bookingId_idx_17848f4a",
+    "label": "Create index \"BookingInspection_bookingId_idx_17848f4a\" on \"BookingInspection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BookingInspection_bookingId_idx_17848f4a",
+        "table": "BookingInspection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BookingInspection_bookingId_idx_17848f4a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspection_bookingId_idx_17848f4a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BookingInspection_bookingId_idx_17848f4a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BookingInspection_bookingId_idx_17848f4a\"",
+        "sql": "CREATE INDEX \"BookingInspection_bookingId_idx_17848f4a\" ON \"public\".\"BookingInspection\" (\"bookingId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BookingInspection_bookingId_idx_17848f4a\" exists on \"BookingInspection\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspection_bookingId_idx_17848f4a\"",
+          "i",
+          "I",
+          "\"public\".\"BookingInspection\"",
+          "btree",
+          "[\"bookingId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BookingInspection.BookingInspection_inspectedById_idx_62275c87",
+    "label": "Create index \"BookingInspection_inspectedById_idx_62275c87\" on \"BookingInspection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BookingInspection_inspectedById_idx_62275c87",
+        "table": "BookingInspection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BookingInspection_inspectedById_idx_62275c87\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspection_inspectedById_idx_62275c87\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BookingInspection_inspectedById_idx_62275c87\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BookingInspection_inspectedById_idx_62275c87\"",
+        "sql": "CREATE INDEX \"BookingInspection_inspectedById_idx_62275c87\" ON \"public\".\"BookingInspection\" (\"inspectedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BookingInspection_inspectedById_idx_62275c87\" exists on \"BookingInspection\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspection_inspectedById_idx_62275c87\"",
+          "i",
+          "I",
+          "\"public\".\"BookingInspection\"",
+          "btree",
+          "[\"inspectedById\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BookingInspectionImage.BookingInspectionImage_inspectionId_idx_8d93ea9a",
+    "label": "Create index \"BookingInspectionImage_inspectionId_idx_8d93ea9a\" on \"BookingInspectionImage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BookingInspectionImage_inspectionId_idx_8d93ea9a",
+        "table": "BookingInspectionImage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BookingInspectionImage_inspectionId_idx_8d93ea9a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspectionImage_inspectionId_idx_8d93ea9a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BookingInspectionImage_inspectionId_idx_8d93ea9a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BookingInspectionImage_inspectionId_idx_8d93ea9a\"",
+        "sql": "CREATE INDEX \"BookingInspectionImage_inspectionId_idx_8d93ea9a\" ON \"public\".\"BookingInspectionImage\" (\"inspectionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BookingInspectionImage_inspectionId_idx_8d93ea9a\" exists on \"BookingInspectionImage\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BookingInspectionImage_inspectionId_idx_8d93ea9a\"",
+          "i",
+          "I",
+          "\"public\".\"BookingInspectionImage\"",
+          "btree",
+          "[\"inspectionId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BookingInspection.BookingInspection_bookingId_fkey",
+    "label": "Add foreign key \"BookingInspection_bookingId_fkey\" on \"BookingInspection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BookingInspection_bookingId_fkey",
+        "table": "BookingInspection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BookingInspection_bookingId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BookingInspection_bookingId_fkey",
+          "public",
+          "\"public\".\"BookingInspection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BookingInspection_bookingId_fkey\" on \"BookingInspection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BookingInspection_bookingId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BookingInspection\"\nADD CONSTRAINT \"BookingInspection_bookingId_fkey\"\nFOREIGN KEY (\"bookingId\")\nREFERENCES \"public\".\"Booking\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BookingInspection_bookingId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BookingInspection_bookingId_fkey",
+          "public",
+          "\"public\".\"BookingInspection\"",
+          "f",
+          "[\"bookingId\"]",
+          "\"public\".\"Booking\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BookingInspection.BookingInspection_inspectedById_fkey",
+    "label": "Add foreign key \"BookingInspection_inspectedById_fkey\" on \"BookingInspection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BookingInspection_inspectedById_fkey",
+        "table": "BookingInspection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BookingInspection_inspectedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BookingInspection_inspectedById_fkey",
+          "public",
+          "\"public\".\"BookingInspection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BookingInspection_inspectedById_fkey\" on \"BookingInspection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BookingInspection_inspectedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BookingInspection\"\nADD CONSTRAINT \"BookingInspection_inspectedById_fkey\"\nFOREIGN KEY (\"inspectedById\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BookingInspection_inspectedById_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BookingInspection_inspectedById_fkey",
+          "public",
+          "\"public\".\"BookingInspection\"",
+          "f",
+          "[\"inspectedById\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BookingInspectionImage.BookingInspectionImage_inspectionId_fkey",
+    "label": "Add foreign key \"BookingInspectionImage_inspectionId_fkey\" on \"BookingInspectionImage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BookingInspectionImage_inspectionId_fkey",
+        "table": "BookingInspectionImage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BookingInspectionImage_inspectionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BookingInspectionImage_inspectionId_fkey",
+          "public",
+          "\"public\".\"BookingInspectionImage\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BookingInspectionImage_inspectionId_fkey\" on \"BookingInspectionImage\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BookingInspectionImage_inspectionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BookingInspectionImage\"\nADD CONSTRAINT \"BookingInspectionImage_inspectionId_fkey\"\nFOREIGN KEY (\"inspectionId\")\nREFERENCES \"public\".\"BookingInspection\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BookingInspectionImage_inspectionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BookingInspectionImage_inspectionId_fkey",
+          "public",
+          "\"public\".\"BookingInspectionImage\"",
+          "f",
+          "[\"inspectionId\"]",
+          "\"public\".\"BookingInspection\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

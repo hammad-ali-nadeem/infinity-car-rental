@@ -1,0 +1,234 @@
+
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum UserRole {
+  ADMIN
+  EMPLOYEE
+}
+
+enum CarStatus {
+  AVAILABLE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  ONLINE
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum InspectionType {
+  PICKUP
+  RETURN
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  role         UserRole @default(EMPLOYEE)
+  isActive     Boolean  @default(true)
+
+  confirmedBookings Booking[] @relation("BookingConfirmedBy")
+  performedInspections BookingInspection[] @relation("InspectionPerformedBy")
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model Customer {
+  id        Int     @id @default(autoincrement())
+  name      String
+  phone     String
+  email     String?
+  address   String?
+  notes     String?
+
+  bookings Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([phone])
+}
+
+model Car {
+  id                 Int       @id @default(autoincrement())
+  make               String
+  model              String
+  year               Int
+  registrationNumber String    @unique
+  color              String?
+  seats              Int       @default(4)
+  fuelType           String?
+  transmission       String?
+  dailyRate          Decimal(precision: 12, scale: 2)
+  status             CarStatus @default(AVAILABLE)
+  description        String?
+
+  images   CarImage[]
+  bookings Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model CarImage {
+  id        Int    @id @default(autoincrement())
+  carId     Int
+  imageUrl  String
+  altText   String?
+  sortOrder Int    @default(0)
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model Booking {
+  id          Int           @id @default(autoincrement())
+  bookingCode String        @unique
+  customerId  Int
+  carId       Int
+  status      BookingStatus @default(PENDING)
+
+  startDate DateTime
+  endDate   DateTime
+
+  pickupLocation  String?
+  dropoffLocation String?
+
+  dailyRate   Decimal(precision: 12, scale: 2)
+  totalAmount Decimal(precision: 12, scale: 2)
+  notes       String?
+
+  confirmedById Int?
+  confirmedBy   User? @relation("BookingConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  car      Car      @relation(fields: [carId], references: [id], onDelete: Restrict)
+
+  payments Payment[]
+  inspections BookingInspection[]
+  inspectionSubmissions InspectionSubmission[]
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([carId, startDate, endDate])
+  @@index([customerId])
+  @@index([status])
+}
+
+model Payment {
+  id            Int           @id @default(autoincrement())
+  bookingId     Int
+  amount        Decimal(precision: 12, scale: 2)
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  transactionReference String?
+  notes         String?
+  paidAt        DateTime?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([bookingId])
+}
+
+model BusinessSettings {
+  id          Int     @id @default(1)
+  businessName String
+  phone        String?
+  email        String?
+  address      String?
+  logoUrl      String?
+  currency     String  @default("PKR")
+  timezone     String  @default("Asia/Karachi")
+  websiteTitle String?
+  websiteDescription String?
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+}
+model BookingInspection {
+  id            Int            @id @default(autoincrement())
+  bookingId     Int
+  type          InspectionType
+  notes         String?
+  inspectedById Int?
+  inspectedAt   DateTime       @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  inspectedBy User? @relation(
+    "InspectionPerformedBy",
+    fields: [inspectedById],
+    references: [id],
+    onDelete: SetNull
+  )
+
+  images BookingInspectionImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  @@unique([bookingId, type])
+  @@index([bookingId])
+}
+
+model BookingInspectionImage {
+  id           Int    @id @default(autoincrement())
+  inspectionId Int
+  imageUrl     String
+  altText      String?
+  sortOrder    Int    @default(0)
+
+  inspection BookingInspection @relation(
+    fields: [inspectionId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  createdAt DateTime @default(now())
+
+  @@index([inspectionId])
+}
+model InspectionSubmission {
+  token     String        @id
+  bookingId Int
+  type      InspectionType
+
+  booking Booking @relation(
+    fields: [bookingId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  createdAt DateTime @default(now())
+
+  @@index([bookingId])
+}
