@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -17,7 +18,13 @@ import {
   Bell,
   Search,
   LogOut,
+  Loader2,
 } from "lucide-react";
+
+import {
+  searchAdminRecords,
+  type GlobalSearchResult,
+} from "@/src/features/search/actions";
 
 type AdminShellProps = {
   children: React.ReactNode;
@@ -79,6 +86,19 @@ function getRoleLabel(role: "ADMIN" | "EMPLOYEE") {
   return role === "ADMIN" ? "Administrator" : "Employee";
 }
 
+function getResultIcon(type: GlobalSearchResult["type"]) {
+  switch (type) {
+    case "Car":
+      return CarFront;
+    case "Customer":
+      return Users;
+    case "Booking":
+      return CalendarDays;
+    case "Payment":
+      return CreditCard;
+  }
+}
+
 function Sidebar({
   user,
   onClose,
@@ -117,37 +137,37 @@ function Sidebar({
         </p>
 
         <nav className="space-y-1">
-            {navigation
+          {navigation
             .filter(
-                (item) =>
-               (item.href !== "/admin/staff" &&
-                item.href !== "/admin/settings") ||
+              (item) =>
+                (item.href !== "/admin/staff" &&
+                  item.href !== "/admin/settings") ||
                 user.role === "ADMIN"
             )
             .map((item) => {
-            const Icon = item.icon;
+              const Icon = item.icon;
 
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/admin/dashboard" &&
-                pathname.startsWith(`${item.href}/`));
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/admin/dashboard" &&
+                  pathname.startsWith(`${item.href}/`));
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-400 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon size={19} />
-                {item.label}
-              </Link>
-            );
-          })}
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onClose}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-blue-600 text-white"
+                      : "text-slate-400 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <Icon size={19} />
+                  {item.label}
+                </Link>
+              );
+            })}
         </nav>
       </div>
 
@@ -176,6 +196,146 @@ function Sidebar({
         </div>
       </div>
     </aside>
+  );
+}
+
+function GlobalSearch() {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<GlobalSearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    const trimmedQuery = query.trim();
+
+    if (trimmedQuery.length < 2) {
+      setResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const timeout = setTimeout(async () => {
+      setIsSearching(true);
+
+      try {
+        const data = await searchAdminRecords(trimmedQuery);
+
+        if (!cancelled) {
+          setResults(data);
+        }
+      } catch {
+        if (!cancelled) {
+          setResults([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsSearching(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [query]);
+
+  return (
+    <div className="relative hidden md:block">
+      <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+        {isSearching ? (
+          <Loader2 size={16} className="animate-spin text-slate-400" />
+        ) : (
+          <Search size={16} className="text-slate-400" />
+        )}
+
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIsOpen(true);
+          }}
+          onFocus={() => setIsOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setIsOpen(false);
+            }
+          }}
+          placeholder="Search cars, bookings..."
+          aria-label="Search cars, customers, bookings and payments"
+          className="w-48 bg-transparent text-sm outline-none placeholder:text-slate-400"
+        />
+      </div>
+
+      {isOpen && query.trim().length >= 2 && (
+        <div className="absolute right-0 top-full z-50 mt-2 max-h-96 w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-xl">
+          {isSearching && results.length === 0 && (
+            <p className="px-4 py-3 text-sm text-slate-500">
+              Searching...
+            </p>
+          )}
+
+          {!isSearching && results.length === 0 && (
+            <p className="px-4 py-3 text-sm text-slate-500">
+              No matching records found.
+            </p>
+          )}
+
+          {results.length > 0 && (
+            <>
+              <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Search Results
+              </p>
+
+              {results.map((result) => {
+                const Icon = getResultIcon(result.type);
+
+                return (
+                  <Link
+                    key={result.id}
+                    href={result.href}
+                    onClick={() => {
+                      setIsOpen(false);
+                      setQuery("");
+                    }}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <Icon size={17} />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-800">
+                        {result.title}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {result.subtitle}
+                      </p>
+                    </div>
+
+                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-500">
+                      {result.type}
+                    </span>
+                  </Link>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Close search results"
+          className="fixed inset-0 z-[-1] cursor-default"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+    </div>
   );
 }
 
@@ -233,14 +393,7 @@ export default function AdminShell({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 md:flex">
-              <Search size={16} className="text-slate-400" />
-              <input
-                type="search"
-                placeholder="Search..."
-                className="w-36 bg-transparent text-sm outline-none placeholder:text-slate-400"
-              />
-            </div>
+            <GlobalSearch />
 
             <button
               className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100"
