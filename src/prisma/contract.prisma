@@ -43,6 +43,11 @@ enum InspectionType {
   RETURN
 }
 
+enum ContractLanguage {
+  ENGLISH
+  URDU
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   name         String
@@ -70,7 +75,9 @@ model Customer {
 
   createdAt DateTime @default(now())
   updatedAt temporal.UpdatedAt
-
+  cnicNumber   String?
+  cnicFrontKey String?
+  cnicBackKey  String?
   @@index([phone])
 }
 
@@ -135,6 +142,8 @@ model Booking {
   inspectionSubmissions InspectionSubmission[]
   createdAt DateTime @default(now())
   updatedAt temporal.UpdatedAt
+  signedAgreementKey      String?
+  signedAgreementFileName String?
 
   @@index([carId, startDate, endDate])
   @@index([customerId])
@@ -231,4 +240,13 @@ model InspectionSubmission {
   createdAt DateTime @default(now())
 
   @@index([bookingId])
+}
+
+model ContractTemplate {
+  id        Int              @id @default(autoincrement())
+  language  ContractLanguage @unique
+  title     String
+  content   String
+  createdAt DateTime         @default(now())
+  updatedAt temporal.UpdatedAt
 }

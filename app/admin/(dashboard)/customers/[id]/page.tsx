@@ -1,9 +1,17 @@
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { redirect } from "next/navigation";
+import {
+  ArrowLeft,
+  Pencil,
+  FileImage,
+} from "lucide-react";
 
+import { auth } from "@/auth";
 import { db } from "@/src/prisma/db";
+import { getPrivateDocumentUrl } from "@/src/lib/storage";
 
 const currency = new Intl.NumberFormat("en-PK", {
   style: "currency",
@@ -23,6 +31,12 @@ async function CustomerDetailsContent({
   params: Promise<{ id: string }>;
 }) {
   await connection();
+
+  const session = await auth();
+
+  if (!session?.user) {
+    redirect("/admin/login");
+  }
 
   const { id } = await params;
   const customerId = Number(id);
@@ -50,6 +64,16 @@ async function CustomerDetailsContent({
       </div>
     );
   }
+
+  // Generate temporary URLs for authenticated viewing.
+  const [frontUrl, backUrl] = await Promise.all([
+    customer.cnicFrontKey
+      ? getPrivateDocumentUrl(customer.cnicFrontKey)
+      : Promise.resolve(null),
+    customer.cnicBackKey
+      ? getPrivateDocumentUrl(customer.cnicBackKey)
+      : Promise.resolve(null),
+  ]);
 
   const bookings = await db.orm.public.Booking
     .where({ customerId: customer.id })
@@ -109,6 +133,7 @@ async function CustomerDetailsContent({
         </div>
       </div>
 
+      {/* Customer Information */}
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 font-semibold text-slate-900">
           Customer Information
@@ -145,6 +170,100 @@ async function CustomerDetailsContent({
         </div>
       </section>
 
+      {/* CNIC Documents */}
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <div className="mb-5">
+          <h2 className="font-semibold text-slate-900">
+            CNIC Documents
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Customer identity documents stored privately.
+          </p>
+        </div>
+
+        <div className="mb-5">
+          <p className="text-xs text-slate-500">CNIC Number</p>
+          <p className="mt-1 text-sm font-medium text-slate-900">
+            {customer.cnicNumber || "Not provided"}
+          </p>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          {/* Front Image */}
+          <div className="rounded-lg border border-slate-200 p-4">
+            <h3 className="mb-3 text-sm font-semibold text-slate-800">
+              CNIC Front
+            </h3>
+
+            {frontUrl ? (
+              <div className="space-y-3">
+                <img
+                  src={frontUrl}
+                  alt="Customer CNIC front"
+                  className="max-h-64 w-full rounded-lg border border-slate-100 object-contain"
+                />
+
+                <a
+                  href={frontUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:underline"
+                >
+                  <FileImage size={16} />
+                  Open full image
+                </a>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">
+                No front image uploaded.
+              </p>
+            )}
+          </div>
+
+          {/* Back Image */}
+          <div className="rounded-lg border border-slate-200 p-4">
+            <h3 className="mb-3 text-sm font-semibold text-slate-800">
+              CNIC Back
+            </h3>
+
+            {backUrl ? (
+              <div className="space-y-3">
+                <img
+                  src={backUrl}
+                  alt="Customer CNIC back"
+                  className="max-h-64 w-full rounded-lg border border-slate-100 object-contain"
+                />
+
+                <a
+                  href={backUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:underline"
+                >
+                  <FileImage size={16} />
+                  Open full image
+                </a>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">
+                No back image uploaded.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <Link
+            href={`/admin/customers/${customer.id}/edit`}
+            className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:underline"
+          >
+            <Pencil size={15} />
+            Manage CNIC Documents
+          </Link>
+        </div>
+      </section>
+
+      {/* Booking Statistics */}
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-sm text-slate-500">Total Bookings</p>
@@ -178,6 +297,7 @@ async function CustomerDetailsContent({
         </div>
       </section>
 
+      {/* Booking History */}
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
@@ -217,7 +337,12 @@ async function CustomerDetailsContent({
                   ({ booking, car, totalPaid, remaining }) => (
                     <tr key={booking.id}>
                       <td className="px-5 py-4 font-medium text-blue-600">
-                        {booking.bookingCode}
+                        <Link
+                          href={`/admin/bookings/${booking.id}`}
+                          className="hover:underline"
+                        >
+                          {booking.bookingCode}
+                        </Link>
                       </td>
 
                       <td className="px-5 py-4">

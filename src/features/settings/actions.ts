@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { auth } from "@/auth";
 import { db } from "@/src/prisma/db";
+import { defaultContractTemplates } from "@/src/features/contracts/defaults";
 
 const settingsSchema = z.object({
   businessName: z.string().trim().min(1, "Business name is required.").max(150),
@@ -75,4 +76,59 @@ export async function updateBusinessSettings(formData: FormData) {
 
   revalidatePath("/admin/settings");
   redirect("/admin/settings?updated=1");
+}
+
+
+const contractTemplateSchema = z.object({
+  language: z.enum(["ENGLISH", "URDU"]),
+  title: z.string().trim().min(1, "Title is required.").max(200),
+  content: z.string().trim().min(1, "Contract content is required.").max(20000),
+});
+
+export async function updateContractTemplate(formData: FormData) {
+  const session = await auth();
+
+  if (!session?.user) {
+    redirect("/admin/login");
+  }
+
+  if (session.user.role !== "ADMIN") {
+    redirect("/admin/dashboard");
+  }
+
+  const parsed = contractTemplateSchema.safeParse({
+    language: formData.get("language"),
+    title: formData.get("title"),
+    content: formData.get("content"),
+  });
+
+  if (!parsed.success) {
+    redirect("/admin/settings?contractError=invalid");
+  }
+
+  const { language, title, content } = parsed.data;
+
+  const existingTemplate = await db.orm.public.ContractTemplate
+    .where({ language })
+    .first();
+
+  if (existingTemplate) {
+    await db.orm.public.ContractTemplate
+      .where({ id: existingTemplate.id })
+      .updateFirst({
+        title,
+        content,
+      });
+  } else {
+    await db.orm.public.ContractTemplate.create({
+      language,
+      title,
+      content,
+    });
+  }
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin/bookings");
+
+  redirect(`/admin/settings?contractSaved=${language}`);
 }

@@ -9,6 +9,7 @@ import { BigNumber } from "@prisma/orm-postgres/runtime";
 
 import { auth } from "@/auth";
 import { db } from "@/src/prisma/db";
+import { uploadPrivateDocument } from "@/src/lib/storage";
 
 const bookingSchema = z.object({
   carId: z.coerce.number().int().positive(),
@@ -144,6 +145,7 @@ export async function createBooking(formData: FormData) {
   }
 
   const dailyRate = new BigNumber(String(car.dailyRate));
+
   const totalAmount = new BigNumber(
     String(Number(car.dailyRate) * rentalDays)
   );
@@ -164,12 +166,19 @@ export async function createBooking(formData: FormData) {
     notes: data.notes || null,
   });
 
+  const createdBooking = await db.orm.public.Booking
+    .where({ bookingCode })
+    .first();
+
   revalidatePath("/admin/bookings");
   revalidatePath("/admin/cars");
 
-  redirect("/admin/bookings");
-}
+  if (!createdBooking) {
+    redirect("/admin/bookings");
+  }
 
+  redirect(`/admin/bookings/${createdBooking.id}`);
+}
 
 type BookingStatus =
   | "PENDING"
@@ -242,4 +251,107 @@ export async function updateBookingStatus(formData: FormData) {
   revalidatePath("/admin/cars");
 
   redirect(`/admin/bookings/${bookingId}`);
+}
+
+/**
+ * Upload the signed rental agreement.
+ *
+ * Only administrators can upload.
+ * Only PDF, JPEG, PNG and WebP files are accepted.
+ * Existing signed agreements cannot be replaced.
+ * There is intentionally no delete action.
+ */
+export async function uploadSignedAgreement(formData: FormData) {
+  const session = await auth();
+
+  if (!session?.user) {
+    redirect("/admin/login");
+  }
+
+  if (session.user.role !== "ADMIN") {
+    redirect("/admin/dashboard");
+  }
+
+  const bookingId = Number(formData.get("bookingId"));
+  const file = formData.get("signedAgreement");
+
+  if (!Number.isInteger(bookingId) || bookingId <= 0) {
+    redirect("/admin/bookings");
+  }
+
+  const booking = await db.orm.public.Booking
+    .where({ id: bookingId })
+    .first();
+
+  if (!booking) {
+    redirect("/admin/bookings");
+  }
+
+  // Do not allow replacing an existing signed agreement.
+  if (booking.signedAgreementKey) {
+    redirect(
+      `/admin/bookings/${bookingId}?agreementError=alreadyUploaded`
+    );
+  }
+
+  if (!(file instanceof File) || file.size === 0) {
+    redirect(
+      `/admin/bookings/${bookingId}?agreementError=missingFile`
+    );
+  }
+
+  const allowedTypes = [
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    redirect(
+      `/admin/bookings/${bookingId}?agreementError=invalidFile`
+    );
+  }
+
+  const maxFileSize = 10 * 1024 * 1024;
+
+  if (file.size > maxFileSize) {
+    redirect(
+      `/admin/bookings/${bookingId}?agreementError=fileTooLarge`
+    );
+  }
+
+  const fileExtension = file.name.split(".").pop()?.toLowerCase();
+
+  const allowedExtensions = ["pdf", "jpg", "jpeg", "png", "webp"];
+
+  if (!fileExtension || !allowedExtensions.includes(fileExtension)) {
+    redirect(
+      `/admin/bookings/${bookingId}?agreementError=invalidFile`
+    );
+  }
+
+  const key = `bookings/${bookingId}/signed-agreement/${randomUUID()}.${fileExtension}`;
+
+  await uploadPrivateDocument(key, file);
+
+  const updated = await db.orm.public.Booking
+    .where({ id: bookingId })
+    .updateFirst({
+      signedAgreementKey: key,
+      signedAgreementFileName: file.name,
+    });
+
+  if (!updated) {
+    redirect(
+      `/admin/bookings/${bookingId}?agreementError=uploadFailed`
+    );
+  }
+
+  revalidatePath("/admin/bookings");
+  revalidatePath(`/admin/bookings/${bookingId}`);
+
+  redirect(
+    `/admin/bookings/${bookingId}?agreementUploaded=1`
+  );
 }

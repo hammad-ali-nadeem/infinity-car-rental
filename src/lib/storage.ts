@@ -4,14 +4,23 @@ import "server-only";
 import { Files } from "files-sdk";
 import { neon } from "files-sdk/neon";
 
-const BUCKET_NAME = "images";
+const PUBLIC_BUCKET_NAME = "images";
+const PRIVATE_BUCKET_NAME = "private-documents";
 
 export const storage = new Files({
   adapter: neon({
-    bucket: BUCKET_NAME,
+    bucket: PUBLIC_BUCKET_NAME,
   }),
 });
 
+export const privateStorage = new Files({
+  adapter: neon({
+    bucket: PRIVATE_BUCKET_NAME,
+  }),
+});
+
+// Existing public car and inspection image functions.
+// Keep these unchanged in behavior.
 export async function uploadCarImage(key: string, file: File) {
   return storage.upload(key, file, {
     contentType: file.type,
@@ -39,7 +48,28 @@ export function getPublicCarImageUrl(key: string) {
     .join("/");
 
   return new URL(
-    `${BUCKET_NAME}/${encodedKey}`,
+    `${PUBLIC_BUCKET_NAME}/${encodedKey}`,
     baseUrl
   ).toString();
+}
+
+// Private customer and booking documents.
+export async function uploadPrivateDocument(
+  key: string,
+  file: File
+) {
+  return privateStorage.upload(key, file, {
+    contentType: file.type,
+  });
+}
+
+export async function deletePrivateDocument(key: string) {
+  return privateStorage.delete(key);
+}
+
+// Generate a temporary URL for authorized document viewing.
+export async function getPrivateDocumentUrl(key: string) {
+  return privateStorage.url(key, {
+    expiresIn: 300,
+  });
 }

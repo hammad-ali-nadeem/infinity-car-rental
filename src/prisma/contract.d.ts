@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'87d2fc074817988439ee0d736e396c6ce3be071345d9f27802c4af7094031931'>;
+  StorageHashBase<'177cba349001ec4ba017e1b2577033fa44b6acb9dc0da3b2355dfa0b72e63be4'>;
 export type ExecutionHash =
-  ExecutionHashBase<'bb66927d192767b990d0ecda217fdf43ca9ca5f5faab4ccb5b50c56ea8c86b43'>;
+  ExecutionHashBase<'f96bdfd6d50f089bce6e8b4461d915ab23dd6ff8a66ea720bbdfc2d9fc131426'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -311,6 +311,12 @@ type FieldTypeOverrides = {
           readonly input: 'AVAILABLE' | 'MAINTENANCE' | 'INACTIVE';
         };
       };
+      readonly ContractTemplate: {
+        readonly language: {
+          readonly output: 'ENGLISH' | 'URDU';
+          readonly input: 'ENGLISH' | 'URDU';
+        };
+      };
       readonly InspectionSubmission: {
         readonly type: {
           readonly output: 'PICKUP' | 'RETURN';
@@ -369,6 +375,12 @@ type ColumnTypeOverrides = {
         readonly input: 'AVAILABLE' | 'MAINTENANCE' | 'INACTIVE';
       };
     };
+    readonly ContractTemplate: {
+      readonly language: {
+        readonly output: 'ENGLISH' | 'URDU';
+        readonly input: 'ENGLISH' | 'URDU';
+      };
+    };
     readonly InspectionSubmission: {
       readonly type: { readonly output: 'PICKUP' | 'RETURN'; readonly input: 'PICKUP' | 'RETURN' };
     };
@@ -418,6 +430,8 @@ export namespace Models {
     id: FieldOutputTypes['public']['Booking']['id'];
     notes: FieldOutputTypes['public']['Booking']['notes'];
     pickupLocation: FieldOutputTypes['public']['Booking']['pickupLocation'];
+    signedAgreementFileName: FieldOutputTypes['public']['Booking']['signedAgreementFileName'];
+    signedAgreementKey: FieldOutputTypes['public']['Booking']['signedAgreementKey'];
     startDate: FieldOutputTypes['public']['Booking']['startDate'];
     status: FieldOutputTypes['public']['Booking']['status'];
     totalAmount: FieldOutputTypes['public']['Booking']['totalAmount'];
@@ -499,8 +513,20 @@ export namespace Models {
     car: public_Car;
     readonly [RelationKeys]?: 'car';
   };
+  export type public_ContractTemplate = {
+    content: FieldOutputTypes['public']['ContractTemplate']['content'];
+    createdAt: FieldOutputTypes['public']['ContractTemplate']['createdAt'];
+    id: FieldOutputTypes['public']['ContractTemplate']['id'];
+    language: FieldOutputTypes['public']['ContractTemplate']['language'];
+    title: FieldOutputTypes['public']['ContractTemplate']['title'];
+    updatedAt: FieldOutputTypes['public']['ContractTemplate']['updatedAt'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Customer = {
     address: FieldOutputTypes['public']['Customer']['address'];
+    cnicBackKey: FieldOutputTypes['public']['Customer']['cnicBackKey'];
+    cnicFrontKey: FieldOutputTypes['public']['Customer']['cnicFrontKey'];
+    cnicNumber: FieldOutputTypes['public']['Customer']['cnicNumber'];
     createdAt: FieldOutputTypes['public']['Customer']['createdAt'];
     email: FieldOutputTypes['public']['Customer']['email'];
     id: FieldOutputTypes['public']['Customer']['id'];
@@ -557,6 +583,7 @@ export declare const models: {
     BusinessSettings: Models.public_BusinessSettings;
     Car: Models.public_Car;
     CarImage: Models.public_CarImage;
+    ContractTemplate: Models.public_ContractTemplate;
     Customer: Models.public_Customer;
     InspectionSubmission: Models.public_InspectionSubmission;
     Payment: Models.public_Payment;
@@ -653,6 +680,18 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly pickupLocation: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly signedAgreementFileName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly signedAgreementKey: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -1217,9 +1256,78 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ContractTemplate: {
+              columns: {
+                readonly content: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly language: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['language'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly Customer: {
               columns: {
                 readonly address: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly cnicBackKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly cnicFrontKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly cnicNumber: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -1535,6 +1643,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['AVAILABLE', 'MAINTENANCE', 'INACTIVE'];
             };
+            readonly ContractLanguage: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ENGLISH', 'URDU'];
+            };
             readonly InspectionType: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PICKUP', 'RETURN'];
@@ -1577,6 +1689,10 @@ type ContractBase = Omit<
     };
     readonly Car: { readonly namespace: 'public' & NamespaceId; readonly model: 'Car' };
     readonly CarImage: { readonly namespace: 'public' & NamespaceId; readonly model: 'CarImage' };
+    readonly ContractTemplate: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ContractTemplate';
+    };
     readonly Customer: { readonly namespace: 'public' & NamespaceId; readonly model: 'Customer' };
     readonly InspectionSubmission: {
       readonly namespace: 'public' & NamespaceId;
@@ -1644,6 +1760,14 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly pickupLocation: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly signedAgreementFileName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly signedAgreementKey: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -1756,6 +1880,8 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly notes: { readonly column: 'notes' };
                 readonly pickupLocation: { readonly column: 'pickupLocation' };
+                readonly signedAgreementFileName: { readonly column: 'signedAgreementFileName' };
+                readonly signedAgreementKey: { readonly column: 'signedAgreementKey' };
                 readonly startDate: { readonly column: 'startDate' };
                 readonly status: { readonly column: 'status' };
                 readonly totalAmount: { readonly column: 'totalAmount' };
@@ -2167,9 +2293,70 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ContractTemplate: {
+            readonly fields: {
+              readonly content: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly language: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'ContractTemplate';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly content: { readonly column: 'content' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly language: { readonly column: 'language' };
+                readonly title: { readonly column: 'title' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly Customer: {
             readonly fields: {
               readonly address: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly cnicBackKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly cnicFrontKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly cnicNumber: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -2228,6 +2415,9 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly address: { readonly column: 'address' };
+                readonly cnicBackKey: { readonly column: 'cnicBackKey' };
+                readonly cnicFrontKey: { readonly column: 'cnicFrontKey' };
+                readonly cnicNumber: { readonly column: 'cnicNumber' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
@@ -2483,6 +2673,13 @@ type ContractBase = Omit<
               { readonly name: 'INACTIVE'; readonly value: 'INACTIVE' },
             ];
           };
+          readonly ContractLanguage: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ENGLISH'; readonly value: 'ENGLISH' },
+              { readonly name: 'URDU'; readonly value: 'URDU' },
+            ];
+          };
           readonly InspectionType: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2527,6 +2724,10 @@ type ContractBase = Omit<
             { readonly name: 'AVAILABLE'; readonly value: 'AVAILABLE' },
             { readonly name: 'MAINTENANCE'; readonly value: 'MAINTENANCE' },
             { readonly name: 'INACTIVE'; readonly value: 'INACTIVE' },
+          ];
+          readonly ContractLanguage: readonly [
+            { readonly name: 'ENGLISH'; readonly value: 'ENGLISH' },
+            { readonly name: 'URDU'; readonly value: 'URDU' },
           ];
           readonly InspectionType: readonly [
             { readonly name: 'PICKUP'; readonly value: 'PICKUP' },
@@ -2645,6 +2846,23 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Car';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ContractTemplate';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

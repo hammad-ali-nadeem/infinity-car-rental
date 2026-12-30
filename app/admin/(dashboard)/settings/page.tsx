@@ -2,16 +2,22 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { Save, Settings } from "lucide-react";
+import { FileText, Save, Settings } from "lucide-react";
 
 import { auth } from "@/auth";
 import { db } from "@/src/prisma/db";
-import { updateBusinessSettings } from "@/src/features/settings/actions";
+import {
+  updateBusinessSettings,
+  updateContractTemplate,
+} from "@/src/features/settings/actions";
+import { defaultContractTemplates } from "@/src/features/contracts/defaults";
 
 type SettingsPageProps = {
   searchParams: Promise<{
     error?: string;
     updated?: string;
+    contractSaved?: string;
+    contractError?: string;
   }>;
 };
 
@@ -23,11 +29,37 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
   if (!session?.user) redirect("/admin/login");
   if (session.user.role !== "ADMIN") redirect("/admin/dashboard");
 
-  const { error, updated } = await searchParams;
+  const { error, updated, contractSaved, contractError } =
+    await searchParams;
 
-  const settings = await db.orm.public.BusinessSettings
-    .where({ id: 1 })
-    .first();
+  const [settings, englishTemplate, urduTemplate] = await Promise.all([
+    db.orm.public.BusinessSettings.where({ id: 1 }).first(),
+    db.orm.public.ContractTemplate.where({
+      language: "ENGLISH",
+    }).first(),
+    db.orm.public.ContractTemplate.where({
+      language: "URDU",
+    }).first(),
+  ]);
+
+  const contractTemplates = [
+    {
+      language: "ENGLISH" as const,
+      label: "English Contract",
+      description: "Edit the English version of your rental agreement.",
+      template: englishTemplate,
+      defaults: defaultContractTemplates.ENGLISH,
+      direction: "ltr",
+    },
+    {
+      language: "URDU" as const,
+      label: "Urdu Contract",
+      description: "Edit the Urdu version of your rental agreement.",
+      template: urduTemplate,
+      defaults: defaultContractTemplates.URDU,
+      direction: "rtl",
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -36,16 +68,17 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
           Business Settings
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Manage your rental business information and website details.
+          Manage your rental business information, website details,
+          and rental agreement templates.
         </p>
       </div>
 
-      <form
-        action={updateBusinessSettings}
-        className="space-y-6"
-      >
+      <form action={updateBusinessSettings} className="space-y-6">
         {error === "invalid" && (
-          <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div
+            role="alert"
+            className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
             Please check your information and try again.
           </div>
         )}
@@ -72,7 +105,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
           </div>
 
           <div>
-            <label htmlFor="businessName" className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="businessName"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Business Name *
             </label>
             <input
@@ -89,7 +125,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label htmlFor="phone" className="mb-2 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="phone"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
                 Phone Number
               </label>
               <input
@@ -104,7 +143,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
             </div>
 
             <div>
-              <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="email"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
                 Email Address
               </label>
               <input
@@ -120,7 +162,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
           </div>
 
           <div>
-            <label htmlFor="address" className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="address"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Business Address
             </label>
             <textarea
@@ -147,7 +192,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label htmlFor="currency" className="mb-2 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="currency"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
                 Currency *
               </label>
               <select
@@ -166,7 +214,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
             </div>
 
             <div>
-              <label htmlFor="timezone" className="mb-2 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="timezone"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
                 Timezone *
               </label>
               <select
@@ -198,7 +249,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
           </div>
 
           <div>
-            <label htmlFor="websiteTitle" className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="websiteTitle"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Website Title
             </label>
             <input
@@ -213,7 +267,10 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
           </div>
 
           <div>
-            <label htmlFor="websiteDescription" className="mb-2 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="websiteDescription"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               Website Description
             </label>
             <textarea
@@ -238,6 +295,124 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
           </button>
         </div>
       </form>
+
+      <section className="space-y-5">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
+              <FileText size={20} />
+            </div>
+            <div>
+              <h2 className="font-semibold text-slate-900">
+                Rental Contract Templates
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Customize the agreement that will be generated for bookings.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {contractSaved && (
+          <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+            {contractSaved === "ENGLISH"
+              ? "English contract template saved successfully."
+              : contractSaved === "URDU"
+                ? "Urdu contract template saved successfully."
+                : "Contract template saved."}
+          </div>
+        )}
+
+        {contractError === "invalid" && (
+          <div
+            role="alert"
+            className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            Please provide a valid contract title and content.
+          </div>
+        )}
+
+        {contractTemplates.map((item) => (
+          <form
+            key={item.language}
+            action={updateContractTemplate}
+            className="space-y-5 rounded-xl border border-slate-200 bg-white p-6"
+          >
+            <input
+              type="hidden"
+              name="language"
+              value={item.language}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">
+                  {item.label}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  {item.description}
+                </p>
+              </div>
+
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                {item.template ? "Saved template" : "Default template"}
+              </span>
+            </div>
+
+            <div>
+              <label
+                htmlFor={`contract-title-${item.language}`}
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                Contract Title
+              </label>
+              <input
+                id={`contract-title-${item.language}`}
+                name="title"
+                type="text"
+                required
+                maxLength={200}
+                defaultValue={item.template?.title ?? item.defaults.title}
+                dir={item.direction}
+                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={`contract-content-${item.language}`}
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                Contract Content
+              </label>
+              <textarea
+                id={`contract-content-${item.language}`}
+                name="content"
+                required
+                maxLength={20000}
+                rows={22}
+                dir={item.direction}
+                defaultValue={item.template?.content ?? item.defaults.content}
+                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm leading-7 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+              <p className="mt-2 text-xs text-slate-500">
+                You can edit the entire agreement. Keep the booking
+                placeholders intact until we implement automatic replacement.
+              </p>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                <Save size={17} />
+                Save {item.language === "ENGLISH" ? "English" : "Urdu"} Template
+              </button>
+            </div>
+          </form>
+        ))}
+      </section>
     </div>
   );
 }

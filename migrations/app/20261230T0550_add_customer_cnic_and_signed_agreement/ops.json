@@ -1,0 +1,302 @@
+[
+  {
+    "id": "column.public.Booking.signedAgreementFileName",
+    "label": "Add column \"signedAgreementFileName\" to \"Booking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "signedAgreementFileName",
+        "table": "Booking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"signedAgreementFileName\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "signedAgreementFileName"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"signedAgreementFileName\" on \"Booking\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"signedAgreementFileName\"",
+        "sql": "ALTER TABLE \"public\".\"Booking\" ADD COLUMN \"signedAgreementFileName\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"signedAgreementFileName\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "signedAgreementFileName"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"signedAgreementFileName\" on \"Booking\""
+        }
+      },
+      {
+        "description": "verify column \"signedAgreementFileName\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "signedAgreementFileName",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Booking.signedAgreementKey",
+    "label": "Add column \"signedAgreementKey\" to \"Booking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "signedAgreementKey",
+        "table": "Booking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"signedAgreementKey\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "signedAgreementKey"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"signedAgreementKey\" on \"Booking\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"signedAgreementKey\"",
+        "sql": "ALTER TABLE \"public\".\"Booking\" ADD COLUMN \"signedAgreementKey\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"signedAgreementKey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "signedAgreementKey"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"signedAgreementKey\" on \"Booking\""
+        }
+      },
+      {
+        "description": "verify column \"signedAgreementKey\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "signedAgreementKey",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Customer.cnicBackKey",
+    "label": "Add column \"cnicBackKey\" to \"Customer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cnicBackKey",
+        "table": "Customer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cnicBackKey\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicBackKey"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"cnicBackKey\" on \"Customer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cnicBackKey\"",
+        "sql": "ALTER TABLE \"public\".\"Customer\" ADD COLUMN \"cnicBackKey\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cnicBackKey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicBackKey"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"cnicBackKey\" on \"Customer\""
+        }
+      },
+      {
+        "description": "verify column \"cnicBackKey\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicBackKey",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Customer.cnicFrontKey",
+    "label": "Add column \"cnicFrontKey\" to \"Customer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cnicFrontKey",
+        "table": "Customer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cnicFrontKey\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicFrontKey"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"cnicFrontKey\" on \"Customer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cnicFrontKey\"",
+        "sql": "ALTER TABLE \"public\".\"Customer\" ADD COLUMN \"cnicFrontKey\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cnicFrontKey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicFrontKey"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"cnicFrontKey\" on \"Customer\""
+        }
+      },
+      {
+        "description": "verify column \"cnicFrontKey\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicFrontKey",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Customer.cnicNumber",
+    "label": "Add column \"cnicNumber\" to \"Customer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cnicNumber",
+        "table": "Customer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cnicNumber\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicNumber"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"cnicNumber\" on \"Customer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cnicNumber\"",
+        "sql": "ALTER TABLE \"public\".\"Customer\" ADD COLUMN \"cnicNumber\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cnicNumber\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicNumber"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"cnicNumber\" on \"Customer\""
+        }
+      },
+      {
+        "description": "verify column \"cnicNumber\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Customer",
+          "cnicNumber",
+          "text"
+        ]
+      }
+    ]
+  }
+]

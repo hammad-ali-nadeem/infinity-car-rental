@@ -1,19 +1,32 @@
-    import Link from "next/link";
+
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowLeft, FileImage } from "lucide-react";
 
+import { auth } from "@/auth";
 import { db } from "@/src/prisma/db";
+import { getPrivateDocumentUrl } from "@/src/lib/storage";
 import { updateCustomer } from "@/src/features/customers/actions";
 
 async function EditCustomerContent({
-  id,
+  params,
   searchParams,
 }: {
-  id: string;
+  params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; updated?: string }>;
 }) {
   await connection();
+
+  const { id } = await params;
+  const { error, updated } = await searchParams;
+
+  const session = await auth();
+
+  if (!session?.user) {
+    redirect("/admin/login");
+  }
 
   const customerId = Number(id);
 
@@ -41,7 +54,15 @@ async function EditCustomerContent({
     );
   }
 
-  const { error, updated } = await searchParams;
+  // Generate temporary URLs only for authenticated admin users.
+  const [frontUrl, backUrl] = await Promise.all([
+    customer.cnicFrontKey
+      ? getPrivateDocumentUrl(customer.cnicFrontKey)
+      : Promise.resolve(null),
+    customer.cnicBackKey
+      ? getPrivateDocumentUrl(customer.cnicBackKey)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -59,7 +80,7 @@ async function EditCustomerContent({
         </h1>
 
         <p className="mt-1 text-sm text-slate-500">
-          Update customer information.
+          Update customer information and CNIC documents.
         </p>
       </div>
 
@@ -176,6 +197,157 @@ async function EditCustomerContent({
           </div>
         </section>
 
+        <section className="space-y-5 border-t border-slate-200 pt-5">
+          <div>
+            <h2 className="font-semibold text-slate-900">
+              CNIC Documents
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              View, replace or remove the customer's saved CNIC documents.
+              New uploads are optional.
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="cnicNumber"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
+              CNIC Number
+            </label>
+            <input
+              id="cnicNumber"
+              name="cnicNumber"
+              type="text"
+              defaultValue={customer.cnicNumber ?? ""}
+              placeholder="XXXXX-XXXXXXX-X"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            />
+          </div>
+
+          {/* CNIC Front */}
+          <div className="space-y-3 rounded-lg border border-slate-200 p-4">
+            <h3 className="text-sm font-semibold text-slate-800">
+              CNIC Front
+            </h3>
+
+            {frontUrl ? (
+              <div className="space-y-3">
+                <a
+                  href={frontUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:underline"
+                >
+                  <FileImage size={16} />
+                  View current front image
+                </a>
+
+                <img
+                  src={frontUrl}
+                  alt="Customer CNIC front"
+                  className="max-h-56 w-auto rounded-lg border border-slate-200 object-contain"
+                />
+
+                <label className="flex items-center gap-2 text-sm text-red-600">
+                  <input
+                    type="checkbox"
+                    name="removeCnicFront"
+                    value="true"
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  Delete current front image
+                </label>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">
+                No front image uploaded.
+              </p>
+            )}
+
+            <div>
+              <label
+                htmlFor="cnicFront"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                {frontUrl ? "Replace front image" : "Upload front image"}
+              </label>
+              <input
+                id="cnicFront"
+                name="cnicFront"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium"
+              />
+            </div>
+          </div>
+
+          {/* CNIC Back */}
+          <div className="space-y-3 rounded-lg border border-slate-200 p-4">
+            <h3 className="text-sm font-semibold text-slate-800">
+              CNIC Back
+            </h3>
+
+            {backUrl ? (
+              <div className="space-y-3">
+                <a
+                  href={backUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:underline"
+                >
+                  <FileImage size={16} />
+                  View current back image
+                </a>
+
+                <img
+                  src={backUrl}
+                  alt="Customer CNIC back"
+                  className="max-h-56 w-auto rounded-lg border border-slate-200 object-contain"
+                />
+
+                <label className="flex items-center gap-2 text-sm text-red-600">
+                  <input
+                    type="checkbox"
+                    name="removeCnicBack"
+                    value="true"
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  Delete current back image
+                </label>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">
+                No back image uploaded.
+              </p>
+            )}
+
+            <div>
+              <label
+                htmlFor="cnicBack"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                {backUrl ? "Replace back image" : "Upload back image"}
+              </label>
+              <input
+                id="cnicBack"
+                name="cnicBack"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium"
+              />
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-500">
+            JPEG, PNG or WebP. Maximum 5 MB per image.
+          </p>
+          <p className="text-xs text-slate-500">
+            Selecting a replacement image takes priority over the delete
+            checkbox for that side.
+          </p>
+        </section>
+
         <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
           <Link
             href="/admin/customers"
@@ -196,15 +368,13 @@ async function EditCustomerContent({
   );
 }
 
-export default async function EditCustomerPage({
+export default function EditCustomerPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; updated?: string }>;
 }) {
-  const { id } = await params;
-
   return (
     <Suspense
       fallback={
@@ -213,7 +383,10 @@ export default async function EditCustomerPage({
         </div>
       }
     >
-      <EditCustomerContent id={id} searchParams={searchParams} />
+      <EditCustomerContent
+        params={params}
+        searchParams={searchParams}
+      />
     </Suspense>
   );
 }
